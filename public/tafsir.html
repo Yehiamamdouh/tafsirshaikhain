@@ -471,7 +471,7 @@ function imamBlock(S, a, v){
     el.appendChild(ul);
   } else {
     const n = core.length + visible.length;
-    el.insertAdjacentHTML('beforeend', '<p class="none">' + (n ? 'لم يُكتب مختصر هذه الآية بعدُ؛ نصوصه فيها في الاستفاضة.' : 'لم أجد له كلامًا على هذه الآية في كتبه المتاحة.') + '</p>');
+    el.insertAdjacentHTML('beforeend', '<p class="none">' + (n ? 'لم يُكتب مختصر هذه الآية بعدُ؛ نصوصه فيها في الاستفاضة.' : 'لم نقف له على كلام في هذه الآية فيما قرأنا من كتبه.') + '</p>');
   }
   const nq = ((S.nuq||{})[a] || {})[v] || [];
   if (nq.length) el.appendChild(nuqEl(S, a, nq));
