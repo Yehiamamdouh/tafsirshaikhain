@@ -21,7 +21,8 @@ idx=[];st={'ayat':set(),'IT':0,'IQ':0,'nuq':0,'books':set(),'summN':0}
 SUR={}
 for s in range(1,115):
     d=json.load(open(f'{DATA or P}/s{s}.json')); SUR[s]=d
-    for b in d['books']: st['books'].add((b['a'],b['w']))
+    for b in d['books']:
+        if not b.get('same'): st['books'].add((b['a'],b['w']))  # 'same': another edition/part of a listed work
     for a,m in d.get('summ',{}).items():
         for v,l in m.items():
             st['ayat'].add((s,int(v))); st[a]+=1
@@ -181,7 +182,7 @@ def sections(d,s,vs,books=True):
         who.append(a)
         sec=f'<section><h2>{IMAM[a]}</h2>'
         for x in pts:
-            if not first and len(fx(x['t'],False).strip())>=10: first,firsta=fx(x['t'],False),a   # skip stray fragments like «/»
+            if not first: first,firsta=fx(x['t'],False),a
             rel+=cited(x['t'])
             sec+=f'<blockquote>{fx(E(x["t"]))}'+(f'<small class="pcx">{fx(E(x["cx"]))}</small>' if x.get('cx') else '')+f'<cite>{ref(d,x)}</cite></blockquote>'
         if nq:
@@ -383,18 +384,19 @@ if TOPICS:
     urls.append('/topics.html')
     print('topics:',len(TOPICS),'pages:',sum(1 for t in TOPICS if t['_page']),'bad items skipped:',len(TOPIC_BAD))
     for b_ in TOPIC_BAD[:10]: print('  WARNING topic item does not match the data:',b_)
-# home page: a crawlable «آيات مشهورة» strip above the surah index (links to each verse's canonical page)
-HOME_FAMOUS=[((1,1),'الفاتحة'),((2,255),'آية الكرسي'),((2,285),'خواتيم سورة البقرة'),((24,35),'آية النور'),((112,1),'سورة الإخلاص'),
-             ((42,11),'﴿ليس كمثله شيء﴾'),((20,5),'﴿الرحمن على العرش استوى﴾'),((51,56),'﴿وما خلقت الجن والإنس إلا ليعبدون﴾'),
-             ((3,7),'آية المحكم والمتشابه'),((2,186),'﴿وإذا سألك عبادي عني فإني قريب﴾'),((39,53),'آية الرجاء'),((17,23),'آية بر الوالدين'),
-             ((2,183),'آية الصيام'),((2,282),'آية الدين'),((16,90),'آية العدل والإحسان'),((7,172),'آية الميثاق')]
-fam=''.join(f'<a href="{curl(c,w)}">{E(n)}</a>' for (c,w),n in HOME_FAMOUS if (c,w) in pages)
-if fam:
-    fsec=('<section class="sura-index" aria-labelledby="fam-h" style="width:100%;max-width:1100px;box-sizing:border-box;margin:24px auto 0;padding:0 16px">'
-          '<h2 id="fam-h" style="font-size:20px;margin:0 0 12px">آيات مشهورة</h2><div class="famrow">'+fam+
-          ('<a href="/topics.html">الفهرس الموضوعي ←</a>' if TOPICS else '')+'</div></section>\n  ')
-    h=open(P+'/index.html').read()
-    write('index.html',h.replace('<section class="sura-index" aria-labelledby="suras-h"',fsec+'<section class="sura-index" aria-labelledby="suras-h"',1))
+# verses where either imam has any text at all (main or incidental paragraphs, quotations) — lets the app tell
+# «texts but no summary yet» from «no words of theirs found» (public/hastext.json: {surah: [verses]})
+HAS={}
+for s_ in range(1,115):
+    vs_=set()
+    for f_ in (f'{P}/s{s_}.json',f'{P}/s{s_}i.json'):
+        if not os.path.exists(f_): continue
+        d_=SUR[s_] if f_.endswith(f's{s_}.json') else {'recs':json.load(open(f_))}
+        for r_ in d_.get('recs',[]): vs_.update(w for w in (r_.get('ay') or []) if w)
+    for k_ in ('summ','nuq'):
+        for a_ in ('IT','IQ'): vs_.update(int(w) for w in SUR[s_].get(k_,{}).get(a_,{}) if int(w))
+    HAS[s_]=sorted(vs_)
+json.dump(HAS,open(P+'/hastext.json','w'),separators=(',',':'))
 for u in urls:
     f=P+(u+'index.html' if u.endswith('/') else u)
     if os.path.exists(f): touch(u,open(f).read())
