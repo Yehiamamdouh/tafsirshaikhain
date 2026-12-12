@@ -21,7 +21,8 @@ idx=[];st={'ayat':set(),'IT':0,'IQ':0,'nuq':0,'books':set(),'summN':0}
 SUR={}
 for s in range(1,115):
     d=json.load(open(f'{DATA or P}/s{s}.json')); SUR[s]=d
-    for b in d['books']: st['books'].add((b['a'],b['w']))
+    for b in d['books']:
+        if not b.get('same'): st['books'].add((b['a'],b['w']))  # 'same': another edition/part of a listed work
     for a,m in d.get('summ',{}).items():
         for v,l in m.items():
             st['ayat'].add((s,int(v))); st[a]+=1
