@@ -439,7 +439,14 @@ import hashlib
 _fp=hashlib.sha1(''.join(f'{os.path.basename(x)}:{os.path.getsize(x)};' for x in sorted(glob.glob(P+'/*.json'))).encode()+open(P+'/stats.json','rb').read()).hexdigest()[:10]
 _sw=open(P+'/sw.js').read().replace("'shaykhain-v2'",f"'shaykhain-{_fp}'"); open(P+'/sw.js','w').write(_sw)
 os.makedirs(P+'/i18n',exist_ok=True); os.makedirs(P+'/st',exist_ok=True)
-for f in glob.glob(T+'/i18n/*.json'): shutil.copy2(f,P+'/i18n')
+# UI dictionaries: keys with {N}/{M} (books read / books with excerpts on the about page) are expanded to the
+# numbers of this build — Arabic-Indic digits in the key (as on the page), Western digits in the translation
+_n,_m=sc['books'],len(USED_BOOKS)
+for f in glob.glob(T+'/i18n/*.json'):
+    _d=json.load(open(f))
+    _d={(k.replace('{N}',AR(_n)).replace('{M}',AR(_m)) if '{N}' in k or '{M}' in k else k):
+        (v.replace('{N}',str(_n)).replace('{M}',str(_m)) if isinstance(v,str) else v) for k,v in _d.items()}
+    json.dump(_d,open(P+'/i18n/'+os.path.basename(f),'w'),ensure_ascii=False,separators=(',',':'))
 for f in glob.glob(T+'/st/*.json'): shutil.copy2(f,P+'/st')
 # 6b) التفسير الميسر (QuranEnc, unmodified) -> public/tr/muyassar/{s}.json, shown only for verses without the imams' words
 MY=json.load(open(T+'/data/arabic_moyassar.json')); ed=MY['edition']
