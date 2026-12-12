@@ -14,7 +14,7 @@
       for (const el of sec.children){
         if (el.tagName === 'H3') break;
         if (el.tagName !== 'BLOCKQUOTE') continue;
-        const c = el.cloneNode(true), cite = c.querySelector('cite'), ref = cite ? cite.textContent.trim() : '';
+        const c = el.cloneNode(true), cite = c.querySelector('cite'); if (cite) cite.querySelectorAll('.ed').forEach(e => e.remove()); const ref = cite ? cite.textContent.trim() : '';
         if (cite) cite.remove();
         items.push(c.textContent.trim() + (ref ? '\n— ' + ref : ''));
       }
