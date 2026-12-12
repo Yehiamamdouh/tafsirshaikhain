@@ -86,7 +86,8 @@ write('index.html',page('جامع تفسير الشيخين — تفسير ال�
 sc=json.load(open(T+'/scale.json'))
 fmt=lambda n: AR(f'{n:,}')
 scale_html=''.join(f'<div class="num"><b>{v}</b><span>{l}</span></div>' for v,l in [(fmt(sc['books']),'كتابًا مصدرًا للإمامين'),(fmt(round(sc['srcPages'],-2))+'+','صفحة مطبوعة فيها'),(AR(round(sc['srcWords']/1e6))+' مليون','كلمة قُرئت'),(fmt(round(sc['passages'],-2))+'+','موضعًا ذكرا فيه آية'),(fmt(sc['versesMentioned']),'آية ورد لهما فيها كلام'),(fmt(stats['ayat']),'آية لها مختصر حتى الآن'),(fmt(st['summN']),'جملة في المختصرات'),(fmt(stats['nuq']),'نقلًا عن السلف والمفسرين')])
-about=style+open(T+'/about.html').read().replace('{{SCALE}}',scale_html).replace('{{TURNSTILE_SITEKEY}}',SITEKEY)
+USED_BOOKS={(SUR[s_]['books'][int(x['b'])]['a'],SUR[s_]['books'][int(x['b'])]['w']) for s_ in SUR for k_ in ('summ','nuq') for a_,m_ in SUR[s_].get(k_,{}).items() for l_ in m_.values() for x in l_}
+about=style+open(T+'/about.html').read().replace('{{NREAD}}',AR(sc['books'])).replace('{{NUSED}}',AR(len(USED_BOOKS))).replace('{{SCALE}}',scale_html).replace('{{TURNSTILE_SITEKEY}}',SITEKEY)
 write('about.html',page('عن المشروع — جامع تفسير الشيخين','الدافع ومنهج العمل والمصادر والقيمة المضافة لجامع تفسير الشيخين، ونموذج إرسال التصويبات.','/about.html',about))
 
 write('privacy.html',page('الخصوصية وشروط الاستخدام — جامع تفسير الشيخين','حقوق النقل والاستخدام وسياسة الخصوصية في جامع تفسير الشيخين: النقل لنشر العلم مسموح والنقل للتربح ممنوع.','/privacy.html',style+open(T+'/privacy.html').read()))
