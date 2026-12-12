@@ -384,6 +384,19 @@ if TOPICS:
     urls.append('/topics.html')
     print('topics:',len(TOPICS),'pages:',sum(1 for t in TOPICS if t['_page']),'bad items skipped:',len(TOPIC_BAD))
     for b_ in TOPIC_BAD[:10]: print('  WARNING topic item does not match the data:',b_)
+# verses where either imam has any text at all (main or incidental paragraphs, quotations) — lets the app tell
+# «texts but no summary yet» from «no words of theirs found» (public/hastext.json: {surah: [verses]})
+HAS={}
+for s_ in range(1,115):
+    vs_=set()
+    for f_ in (f'{P}/s{s_}.json',f'{P}/s{s_}i.json'):
+        if not os.path.exists(f_): continue
+        d_=SUR[s_] if f_.endswith(f's{s_}.json') else {'recs':json.load(open(f_))}
+        for r_ in d_.get('recs',[]): vs_.update(w for w in (r_.get('ay') or []) if w)
+    for k_ in ('summ','nuq'):
+        for a_ in ('IT','IQ'): vs_.update(int(w) for w in SUR[s_].get(k_,{}).get(a_,{}) if int(w))
+    HAS[s_]=sorted(vs_)
+json.dump(HAS,open(P+'/hastext.json','w'),separators=(',',':'))
 for u in urls:
     f=P+(u+'index.html' if u.endswith('/') else u)
     if os.path.exists(f): touch(u,open(f).read())
