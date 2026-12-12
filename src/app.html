@@ -373,12 +373,19 @@ function render(){
 function shortRef(S, b, v, p){ return '«' + S.books[b].t + '» ' + (v ? AR(v) + '/' : '') + AR(p); }
 function refOf(r){ const pg = r.pe && r.pe !== r.p ? AR(r.p) + '–' + AR(r.pe) : AR(r.p); return (r.v ? 'ج' + AR(r.v) + ' ' : '') + 'ص ' + pg; }
 
+// excerpts from the same book+volume follow page order, then their place in the paragraph (mirrors order_pts in build_public.py)
+function sortPts(S, pts){
+  const first = new Map(); pts.forEach((x, i) => { const k = x.b + '|' + (x.v || ''); if (!first.has(k)) first.set(k, i); });
+  const key = (x, i) => { const r = S.byId && S.byId.get(x.r); const pos = r ? r.t.indexOf(x.t.slice(0, 40)) : -1;
+    return [first.get(x.b + '|' + (x.v || '')), x.p || 0, typeof x.r === 'number' ? x.r : 0, pos >= 0 ? pos : 1e9, i]; };
+  return pts.map((x, i) => [key(x, i), x]).sort((A, Bb) => { for (let j = 0; j < 5; j++){ if (A[0][j] !== Bb[0][j]) return A[0][j] - Bb[0][j]; } return 0; }).map(z => z[1]);
+}
 function allRecs(S){ const out = S.recs.slice(); const inc = extra[S.surah + 'inc']; if (inc) out.push(...inc); return out; }
 
 function imamBlock(S, a, v){
   const B = S.books;
   const el = document.createElement('section'); el.className = 'imam ' + a;
-  const pts = ((S.summ||{})[a] || {})[v] || [];
+  const pts = sortPts(S, ((S.summ||{})[a] || {})[v] || []);
   const rk = r => (B[r.b].w in RANK ? RANK[B[r.b].w] : 5);
   const core = S.recs.filter(r => B[r.b].a === a && r.c && r.ay.includes(v)).sort((x,y) => rk(x)-rk(y) || x.id-y.id);
   const scat = allRecs(S).filter(r => B[r.b].a === a && !r.c && r.ay.includes(v));

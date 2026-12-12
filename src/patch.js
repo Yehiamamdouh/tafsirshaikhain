@@ -209,7 +209,7 @@ render = function(){
   const link = hasPage ? location.origin + '/ayah/' + s + '-' + v + '.html' : location.origin + '/tafsir.html#s' + s + 'a' + v;
   document.querySelectorAll('section.imam').forEach(sec => {
     const a = sec.classList.contains('IT') ? 'IT' : 'IQ';
-    const pts = ((S.summ||{})[a]||{})[v] || [];
+    const pts = sortPts(S, ((S.summ||{})[a]||{})[v] || []);
     sec.querySelectorAll('ul.points > li.pt').forEach((li, i) => {
       const pt = pts[i]; if (!pt || li.querySelector('.cpybtn')) return;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cite cpybtn'; b.textContent = 'انسخ بالإحالة';

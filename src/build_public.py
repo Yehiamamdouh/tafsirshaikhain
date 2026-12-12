@@ -109,8 +109,9 @@ def cited(text):
         if _cache[f]: out.append(_cache[f])
     return out
 def bslug(b): return re.sub(r'[^A-Za-z0-9]+','-',b['w']).strip('-')
+def ed_of(b): return f'<small class="ed">الطبعة: {E(b["ed"])}</small>' if b.get('ed') else ''
 def ref(d,x):
-    b=d['books'][x['b']]; return f'<a href="/book/{bslug(b)}.html">«{E(b["t"])}»</a>'+(' '+AR(x['v'])+'/' if x.get('v') else ' ')+AR(x['p'])
+    b=d['books'][x['b']]; return f'<a href="/book/{bslug(b)}.html">«{E(b["t"])}»</a>'+(' '+AR(x['v'])+'/' if x.get('v') else ' ')+AR(x['p'])+ed_of(b)
 def crumbs_ld(items):
     return {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":n,"item":BASE+u} for i,(n,u) in enumerate(items)]}
 AUTH={'IT':{"@type":"Person","name":"أحمد بن عبد الحليم ابن تيمية","alternateName":"شيخ الإسلام ابن تيمية"},
@@ -119,7 +120,7 @@ TASH=re.compile('[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]')
 def plain(t): return TASH.sub('',t).replace('\u0671','ا')
 def refr(d,r):
     b=d['books'][r['b']]; pg=AR(r['p'])+('–'+AR(r['pe']) if r.get('pe') and r['pe']!=r['p'] else '')
-    return f'<a href="/book/{bslug(b)}.html">«{E(b["t"])}»</a> '+(AR(r['v'])+'/' if r.get('v') else '')+pg
+    return f'<a href="/book/{bslug(b)}.html">«{E(b["t"])}»</a> '+(AR(r['v'])+'/' if r.get('v') else '')+pg+ed_of(b)
 def full_html(d,items):
     # the source paragraphs the excerpts above were taken from, verbatim from the data (same text the app shows)
     B=d.setdefault('_byid',{r['id']:r for r in d['recs']}); seen=[]
@@ -164,6 +165,16 @@ def curl(c,w):
     g=GOF.get((c,w)); return f'/passage/{c}-{g[0]}-{g[1]}.html' if g else f'/ayah/{c}-{w}.html'
 shutil.rmtree(P+'/passage',ignore_errors=True)
 METH='<p class="meth">كلام الإمامين منقول بنصه من كتبهما مع الإحالة إلى الجزء والصفحة، ومطابَق آليًا مع أصله. <a href="/about.html">منهج العمل والمصادر</a></p>'
+def order_pts(d,pts):
+    """display order: excerpts from the same book and volume follow page order, then their position in the
+    paragraph; everything else keeps the data order (each book+volume group stays where its first excerpt was)"""
+    B=d.setdefault('_byid',{r['id']:r for r in d['recs']}); first={}
+    for i,x in enumerate(pts): first.setdefault((x.get('b'),x.get('v')),i)
+    def key(ix):
+        i,x=ix; r=B.get(x.get('r')) if isinstance(x.get('r'),int) else None
+        pos=r['t'].find(x['t'][:40]) if r else -1
+        return (first[(x.get('b'),x.get('v'))],x.get('p') or 0,x.get('r') if isinstance(x.get('r'),int) else 0,pos if pos>=0 else 10**9,i)
+    return [x for i,x in sorted(enumerate(pts),key=key)]
 def sections(d,s,vs,books=True):
     """the imams' sections for one verse or a passage (an excerpt repeated across its verses is shown once)"""
     parts=[]; first=''; firsta=''; rel=[]; who=[]
@@ -179,6 +190,7 @@ def sections(d,s,vs,books=True):
                 for x in d.get('summ',{}).get(a,{}).get(str(v),[])+d.get('nuq',{}).get(a,{}).get(str(v),[]):
                     b=d['books'][x['b']]; BOOKS.setdefault(bslug(b),{'b':b,'v':set()})['v'].add((s,v))
         if not pts and not nq: continue
+        pts=order_pts(d,pts)
         who.append(a)
         sec=f'<section><h2>{IMAM[a]}</h2>'
         for x in pts:
@@ -287,7 +299,7 @@ for s in range(1,115):
         write(path[1:],page(title,desc,path,body,ld)); urls.append(path); PASS_N+=1
     def lead_of(v):
         for a in ('IT','IQ'):
-            l=d.get('summ',{}).get(a,{}).get(str(v),[])
+            l=order_pts(d,d.get('summ',{}).get(a,{}).get(str(v),[]))
             if l:
                 t=fx(l[0]['t'],False); cut=t if len(t)<=220 else t[:220].rsplit(' ',1)[0]+'…'
                 return f'<p class="vsum"><b>{"ابن تيمية" if a=="IT" else "ابن القيم"}:</b> {E(cut)}</p>'
